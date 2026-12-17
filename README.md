@@ -34,6 +34,8 @@ python tests/e2e/scenarios.py --gateway http://localhost:8080
 - Traces: Jaeger at http://localhost:16686
 - Seeded synthetic users (password `Synthetic#2026`): `patient1`, `patient2`, `reception1`, `doctor1`, `doctor2`, `nurse1`, `labtech1`, `pharma1`, `billing1`, `admin1`, `sre1`
 
+**Prometheus, Grafana and ELK (optional):** `docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d` adds Grafana (http://localhost:3000), Prometheus (http://localhost:9090) and Kibana (http://localhost:5601). See [docs/observability-local.md](docs/observability-local.md).
+
 Without Docker (Linux, macOS or WSL with a local Redis): `python scripts/dev_stack.py` starts the same 20 processes on SQLite.
 
 Without Azure OpenAI the agents run their deterministic rule paths (booking parser, triage rules, templates). Set `AOAI_ENDPOINT` and `SEARCH_ENDPOINT` to use the model and Azure AI Search.

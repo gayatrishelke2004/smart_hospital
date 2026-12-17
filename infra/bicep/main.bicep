@@ -5,9 +5,12 @@
 // one user-assigned managed identity per app with least-privilege role assignments.
 targetScope = 'resourceGroup'
 
-@description('Short lowercase prefix for resource names')
+@description('Short lowercase prefix for resource names (letters and digits)')
+@minLength(3)
+@maxLength(10)
 param prefix string = 'smarthosp'
 param location string = resourceGroup().location
+@minLength(8)
 param suffix string = uniqueString(resourceGroup().id)
 @secure()
 param pgAdminPassword string

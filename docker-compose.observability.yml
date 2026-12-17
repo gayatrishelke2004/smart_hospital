@@ -1,0 +1,131 @@
+# Optional observability add-on: Prometheus + Grafana + Elasticsearch/Kibana/Filebeat (ELK).
+#   docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d
+#   Grafana  http://localhost:3000   (admin / GRAFANA_PASSWORD, default admin)  dashboard "Smart Hospital - Overview"
+#   Prometheus http://localhost:9090 (Alerts tab: local versions of the section 7.7 alerts)
+#   Kibana   http://localhost:5601   (Discover -> data view "Smart Hospital logs")
+#   Jaeger   http://localhost:16686  (already in the base file)
+# Needs about 3 GB more memory in Docker Desktop. Local development only (security disabled on Elasticsearch).
+
+x-fast-metrics: &fast-metrics
+  OTEL_METRIC_EXPORT_INTERVAL: "10000"   # export metrics every 10 s instead of 60 s
+
+services:
+  identity-service:
+    environment: *fast-metrics
+  patient-service:
+    environment: *fast-metrics
+  doctor-staff-service:
+    environment: *fast-metrics
+  appointment-service:
+    environment: *fast-metrics
+  emr-service:
+    environment: *fast-metrics
+  lab-service:
+    environment: *fast-metrics
+  pharmacy-service:
+    environment: *fast-metrics
+  billing-service:
+    environment: *fast-metrics
+  bed-ward-service:
+    environment: *fast-metrics
+  notification-service:
+    environment: *fast-metrics
+  api-gateway:
+    environment: *fast-metrics
+  mcp-servers:
+    environment: *fast-metrics
+  orchestrator:
+    environment: *fast-metrics
+  agent-concierge:
+    environment: *fast-metrics
+  agent-triage:
+    environment: *fast-metrics
+  agent-clinical-docs:
+    environment: *fast-metrics
+  agent-lab-results:
+    environment: *fast-metrics
+  agent-pharmacy-safety:
+    environment: *fast-metrics
+  agent-billing-insurance:
+    environment: *fast-metrics
+  agent-operations:
+    environment: *fast-metrics
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    command:
+    - --config.file=/etc/prometheus/prometheus.yml
+    - --storage.tsdb.retention.time=7d
+    - --web.enable-lifecycle
+    volumes:
+    - ./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    - ./infra/observability/alert-rules.yml:/etc/prometheus/alert-rules.yml:ro
+    - promdata:/prometheus
+    ports:
+    - ${PROMETHEUS_PORT:-9090}:9090
+    depends_on:
+    - otel-collector
+  grafana:
+    image: grafana/grafana:11.2.2
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    volumes:
+    - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    - ./infra/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    - grafanadata:/var/lib/grafana
+    ports:
+    - ${GRAFANA_PORT:-3000}:3000
+    depends_on:
+    - prometheus
+    - elasticsearch
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: 'false'
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+    volumes:
+    - esdata:/usr/share/elasticsearch/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -s http://localhost:9200/_cluster/health | grep -qE 'green|yellow'
+      interval: 10s
+      retries: 30
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.15.3
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+    - ${KIBANA_PORT:-5601}:5601
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.15.3
+    user: root
+    command:
+    - filebeat
+    - -e
+    - --strict.perms=false
+    volumes:
+    - ./infra/observability/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+    - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+  kibana-setup:
+    image: curlimages/curl:8.10.1
+    restart: on-failure
+    depends_on:
+    - kibana
+    entrypoint:
+    - sh
+    - -c
+    - 'until curl -sf http://kibana:5601/api/status >/dev/null; do sleep 5; done; curl -s -X POST http://kibana:5601/api/data_views/data_view -H ''kbn-xsrf: true'' -H ''Content-Type: application/json''
+      -d ''{"data_view":{"id":"smart-hospital-logs","title":"filebeat-*","name":"Smart Hospital logs","timeFieldName":"@timestamp"},"override":true}'' && echo data view created'
+volumes:
+  esdata: {}
+  promdata: {}
+  grafanadata: {}

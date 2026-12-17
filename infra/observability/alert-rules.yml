@@ -1,0 +1,30 @@
+# Local Prometheus versions of the section 7.7 alerts that can be computed from metrics.
+# See them firing at http://localhost:9090/alerts (and in Grafana > Alerting).
+groups:
+  - name: smart-hospital
+    rules:
+      - alert: DeadLetterMessages
+        expr: sum(increase(sh_events_dead_lettered_total[10m])) > 0
+        labels: { severity: sev2 }
+        annotations: { summary: "Messages were dead-lettered in the last 10 minutes", runbook: "monitoring/runbook.md#alert-dead-letters" }
+      - alert: SuspiciousAccess
+        expr: sum by (reason) (increase(sh_auth_failures_total[5m])) > 10
+        labels: { severity: sev2 }
+        annotations: { summary: "More than 10 authentication/authorisation failures in 5 minutes", runbook: "monitoring/runbook.md#alert-suspicious-access--alert-after-hours-access" }
+      - alert: CriticalLabAlertLate
+        expr: sum(increase(sh_lab_critical_alerts_total{status="late"}[5m])) > 0
+        labels: { severity: sev1 }
+        annotations: { summary: "A critical lab value was not acknowledged in time", runbook: "monitoring/runbook.md#alert-critical-lab-late" }
+      - alert: GuardrailSpike
+        expr: sum(increase(sh_agent_guardrail_blocks_total[15m])) > 20
+        labels: { severity: sev3 }
+        annotations: { summary: "Guardrail blocks are spiking", runbook: "monitoring/runbook.md#alert-guardrail-spike" }
+      - alert: AgentFailures
+        expr: sum(increase(sh_agent_runs_total{status="failed"}[10m])) > 3
+        labels: { severity: sev3 }
+        annotations: { summary: "Agent runs are failing", runbook: "monitoring/runbook.md#alert-llm-throttling" }
+      - alert: ServiceDown
+        expr: up{job="otel-collector"} == 0
+        for: 1m
+        labels: { severity: sev1 }
+        annotations: { summary: "Telemetry pipeline (OpenTelemetry collector) is down" }

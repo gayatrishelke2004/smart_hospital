@@ -124,12 +124,20 @@ resource svcApps 'Microsoft.App/containerApps@2024-10-02-preview' = [for s in se
       scale: {
         minReplicas: s.minReplicas
         maxReplicas: s.maxReplicas
-        rules: concat([ { name: 'http', http: { metadata: { concurrentRequests: '50' } } } ],
-          s.name == 'notification-service' ? [ {
+        // HTTP concurrency for every API; Service Bus backlog for the main consumer (notification-service)
+        rules: s.name == 'notification-service' ? [
+          { name: 'http', http: { metadata: { concurrentRequests: '50' } } }
+          {
             name: 'servicebus-backlog'
-            custom: { type: 'azure-servicebus', identity: identityOf(identityIds, s.name).id,
-                      metadata: { namespace: split(serviceBusNamespace, '.')[0], topicName: 'appointment-events', subscriptionName: 'notification-service', messageCount: '50' } }
-          } ] : [])
+            custom: {
+              type: 'azure-servicebus'
+              identity: identityOf(identityIds, s.name).id
+              metadata: { namespace: split(serviceBusNamespace, '.')[0], topicName: 'appointment-events', subscriptionName: 'notification-service', messageCount: '50' }
+            }
+          }
+        ] : [
+          { name: 'http', http: { metadata: { concurrentRequests: '50' } } }
+        ]
       }
     }
   }

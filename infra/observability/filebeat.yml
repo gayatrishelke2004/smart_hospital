@@ -1,0 +1,23 @@
+# Ships every container's stdout (our structured JSON logs) to Elasticsearch.
+# Our JSON is decoded under "sh.*" (sh.event, sh.correlation_id, sh.level, ...) to avoid clashes with ECS fields.
+filebeat.inputs:
+  - type: filestream
+    id: docker-containers
+    paths: ["/var/lib/docker/containers/*/*.log"]
+    parsers:
+      - container: ~
+processors:
+  - add_docker_metadata: { host: "unix:///var/run/docker.sock" }
+  - drop_event:
+      when:
+        regexp: { container.name: "(elasticsearch|kibana|filebeat|kibana-setup)" }
+  - decode_json_fields:
+      fields: ["message"]
+      target: "sh"
+      max_depth: 1
+      add_error_key: false
+output.elasticsearch:
+  hosts: ["elasticsearch:9200"]
+setup.kibana:
+  host: "kibana:5601"
+logging.level: warning

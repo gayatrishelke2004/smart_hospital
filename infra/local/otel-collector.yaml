@@ -1,5 +1,7 @@
-# Local OpenTelemetry collector: receives OTLP from every service, exports traces to Jaeger
-# (http://localhost:16686) and prints metrics. In Azure, services export to Application Insights.
+# Local OpenTelemetry collector: receives OTLP from every service.
+#   traces  -> Jaeger (http://localhost:16686)
+#   metrics -> Prometheus scrape endpoint :8889 (used by docker-compose.observability.yml) + console
+# In Azure, services export to Application Insights instead.
 receivers:
   otlp:
     protocols:
@@ -15,9 +17,12 @@ exporters:
   otlp/jaeger:
     endpoint: jaeger:4317
     tls: { insecure: true }
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    resource_to_telemetry_conversion: { enabled: true }   # service_name label on every series
   debug:
     verbosity: basic
 service:
   pipelines:
     traces:  { receivers: [otlp], processors: [attributes/scrub, batch], exporters: [otlp/jaeger] }
-    metrics: { receivers: [otlp], processors: [batch], exporters: [debug] }
+    metrics: { receivers: [otlp], processors: [batch], exporters: [prometheus, debug] }
