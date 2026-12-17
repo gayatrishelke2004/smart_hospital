@@ -42,3 +42,7 @@ All data is synthetic. Drill times: `tests/drill/drill-times.log`, `tests/drill/
 | 35 | 35-github-actions-ci-green.png | GitHub Actions CI green (lint, tests, Bicep build) |
 
 Other files: `e2e-local-run.json` (full call log with correlation ids), `load-local-100users-60s.csv` (Locust results).
+
+Azure: the deployment attempt and its blocker are in `azure-deploy-attempt-2026-12-17.log`; the target architecture is
+`../azure-deployment-plan.png` (a plan, not a screenshot). Azure screenshots (36-63) will be added after the lab administrator
+registers Microsoft.ApiManagement and Microsoft.ServiceBus on the subscription.

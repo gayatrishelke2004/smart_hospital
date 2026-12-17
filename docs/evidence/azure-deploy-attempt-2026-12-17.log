@@ -1,0 +1,35 @@
+Azure deployment attempt - 17 Dec 2026, Azure Cloud Shell (Bash), lab subscription "Azure subscription 1"
+Account: lab user (Owner + Foundry Owner on resource group Beulix, westus3; no subscription-level role)
+Output copied from the Cloud Shell session; identifiers shortened.
+
+--- Attempt 1: default resource group ---
+$ LOC=centralindia ./infra/scripts/deploy.sh
+==> 1/7 resource group rg-smarthospital-dev (centralindia)
+ERROR: (AuthorizationFailed) The client '<lab user>' ... does not have authorization to perform action
+'Microsoft.Resources/subscriptions/resourcegroups/write' over scope '/subscriptions/<id>/resourcegroups/rg-smarthospital-dev'
+Fix applied: deploy.sh reuses an existing resource group (RG=Beulix).
+
+--- Provider registration check ---
+Microsoft.App Registered
+Microsoft.ApiManagement NotRegistered
+Microsoft.CognitiveServices Registered
+Microsoft.Search Registered
+Microsoft.ServiceBus NotRegistered
+Microsoft.DBforPostgreSQL Registered
+Microsoft.ContainerRegistry Registered
+Microsoft.KeyVault Registered
+Microsoft.OperationalInsights Registered
+Microsoft.Insights Registered
+
+--- Attempt 2: RG=Beulix LOC=westus3 ---
+==> 1/7 resource group Beulix (westus3)
+==> 2/7 foundation (Bicep)
+ERROR: InvalidTemplateDeployment ... 'Microsoft.CognitiveServices/accounts (2023-05-01)' reported preflight validation errors.
+Inner error: ServiceModelDeprecating - The model 'Format:OpenAI,Name:gpt-4o-mini,Version:2024-07-18' is in deprecating
+state and cannot be used for new deployments.
+Fix applied: chat model gpt-4.1-mini (2025-04-14), Azure OpenAI in eastus2.
+
+--- Attempt 3: provider registration ---
+$ az provider register -n Microsoft.ApiManagement / Microsoft.ServiceBus
+Result: not authorised for the lab account (registration is a subscription-level action).
+Blocked: needs the lab administrator to register Microsoft.ApiManagement and Microsoft.ServiceBus.

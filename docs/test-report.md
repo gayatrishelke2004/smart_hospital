@@ -117,7 +117,24 @@ synthetic patient names in 7 days of logs (24).
 Findings to fix: no local alert for consumer backlog or a silent service (drill 1); counters should start at 0 so the first
 burst after a restart is counted (drill 4). Drills 2 and 3 need Azure.
 
-## 9. Still to do on Azure
+## 9. Azure deployment attempt (17 Dec 2026) and what is still to do
+
+Target architecture: `docs/azure-deployment-plan.png` (drawn from `infra/bicep`; a plan, not a screenshot of a running system).
+Full output of the attempt: `docs/evidence/azure-deploy-attempt-2026-12-17.log`.
+
+The deployment was run from Azure Cloud Shell with `infra/scripts/deploy.sh` on the course lab subscription. The lab account is
+Owner of one resource group (`Beulix`, westus3) and has no subscription-level role.
+
+| Step | Result | Action taken |
+|---|---|---|
+| 1 Create resource group | AuthorizationFailed (no subscription-level write) | `deploy.sh` now reuses an existing group: `RG=Beulix LOC=westus3 ./infra/scripts/deploy.sh` |
+| 2 Bicep foundation | `ServiceModelDeprecating`: gpt-4o-mini 2024-07-18 can no longer be deployed | Chat model changed to gpt-4.1-mini (2025-04-14); Azure OpenAI placed in eastus2 (`AOAI_LOC`) |
+| 2 Bicep foundation | `Microsoft.ApiManagement` and `Microsoft.ServiceBus` providers NotRegistered; registering them needs subscription rights | **Blocked** - waiting for the lab administrator to register both providers |
+
+Once the two providers are registered, the same command deploys everything: `RG=Beulix LOC=westus3 ./infra/scripts/deploy.sh`.
+Everything below is therefore scripted but not yet evidenced on Azure; the equivalent local evidence is in section 8.
+
+### Still to do on Azure
 - [ ] `./infra/scripts/deploy.sh` into a clean resource group (T10) and record the time
 - [ ] Scenarios 1-5 through APIM; traces in Application Insights (application map, end-to-end transaction screenshots)
 - [ ] Six workbooks with live data (screenshots)
