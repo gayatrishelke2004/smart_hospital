@@ -82,9 +82,42 @@ critical lab value: **no matches** (one numeric hit was inside a hex trace id; t
 |---|---|
 | 4 forged / expired tokens (20) | all 401, no data returned |
 | 5 malformed events (3) | dead-lettered immediately by emr, billing and notification consumers; `failed_work` rows created for re-drive |
-Drills 1-3 need the Azure (or compose) environment.
+Drills 1, 4 and 5 were repeated on the Docker Compose stack with alerts: see section 8. Drills 2-3 need Azure.
 
-## 8. Still to do on Azure
+## 8. Run on my machine (17 Dec 2026, Docker Compose)
+Windows + Docker Desktop: 24 application containers plus the observability add-on (Prometheus, Grafana, Elasticsearch, Kibana, Filebeat).
+Evidence screenshots and captions: `docs/evidence/README.md`.
+
+**End-to-end scenarios** (`tests/reports/e2e-20261217-171654.json`): all PASS.
+
+| Scenario | Result | Time |
+|---|---|---|
+| s1_booking_by_agent | PASS | 3.4 s |
+| s2_walk_in | PASS | 12.6 s |
+| s3_critical_value | PASS | 3.9 s |
+| s4_admission_discharge_billing | PASS | 6.2 s |
+| s5_surge_brief | PASS | 1.0 s |
+
+**CI:** GitHub Actions `ci` green on commit 14fb8c3 (lint, unit/contract tests, Bicep build) - screenshot 35.
+
+**Agent evaluation:** 450 cases, all 11 sets at target (table in section 2; `agents/evaluation/reports/eval-rules-20261217-2026.md`) - screenshot 05.
+
+**Observability:** traces in Jaeger (08-10), Grafana dashboard with 18 panels on Prometheus metrics (14-18), Prometheus targets and
+6 alert rules (19-20), all service logs in Kibana as structured JSON with correlation-id search (21-23). Privacy check: no
+synthetic patient names in 7 days of logs (24).
+
+**Drills** (full timings in `tests/drill/drill-report-template.md`, post-incident review for drill 1 in `tests/drill/post-incident-review-template.md`):
+
+| Drill | Injected (IST) | Detected | Result |
+|---|---|---|---|
+| 1 Stop lab service | 20:58:35 | 6 s (scenario s3 failed; no local alert) | Orders queued, not lost; s3 PASS after restart at 21:05:13 |
+| 4 Forged tokens (60) | 21:06:10, repeated 21:08:03 | SuspiciousAccess at 21:08:18 | All 401, no data. First burst missed: new counter series not counted by `increase()` |
+| 5 Malformed events (3) | 21:06:54 | DeadLetterMessages at 21:07:18 (24 s) | Dead-lettered by emr, billing, notification, orchestrator; other traffic unaffected |
+
+Findings to fix: no local alert for consumer backlog or a silent service (drill 1); counters should start at 0 so the first
+burst after a restart is counted (drill 4). Drills 2 and 3 need Azure.
+
+## 9. Still to do on Azure
 - [ ] `./infra/scripts/deploy.sh` into a clean resource group (T10) and record the time
 - [ ] Scenarios 1-5 through APIM; traces in Application Insights (application map, end-to-end transaction screenshots)
 - [ ] Six workbooks with live data (screenshots)

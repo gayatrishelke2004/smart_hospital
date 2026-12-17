@@ -8,6 +8,10 @@ filebeat.inputs:
       - container: ~
 processors:
   - add_docker_metadata: { host: "unix:///var/run/docker.sock" }
+  - drop_event:   # only this project's containers (other Compose stacks on the same Docker host are ignored)
+      when:
+        not:
+          regexp: { container.name: "^milestone03-" }
   - drop_event:
       when:
         regexp: { container.name: "(elasticsearch|kibana|filebeat|kibana-setup)" }
