@@ -29,8 +29,10 @@ WARDS = [("general-a", "General Ward A", "general", 20), ("general-b", "General 
 def seed(s: Session) -> None:
     if s.get(Ward, "general-a"):
         return
-    for wid, name, wtype, n in WARDS:
+    for wid, name, wtype, _n in WARDS:
         s.add(Ward(id=wid, name=name, ward_type=wtype))
+    s.flush()  # wards before beds (foreign key)
+    for wid, _name, _wtype, n in WARDS:
         for i in range(1, n + 1):
             s.add(Bed(id=f"B-{wid}-{i:02d}", ward_id=wid, label=f"{wid.upper()}-{i:02d}", status="available"))
 

@@ -76,10 +76,13 @@ def seed(s: Session) -> None:
     """Two synthetic patients so seeded patient logins (P-000001/2) resolve."""
     if s.get(Patient, "P-000001"):
         return
-    for pid, fn, ln, dob, sex, phone in (("P-000001", "Asha", "Verma", date(1988, 4, 12), "female", "+919800000001"),
-                                         ("P-000002", "Rohan", "Iyer", date(1975, 9, 3), "male", "+919800000002")):
+    seeds = (("P-000001", "Asha", "Verma", date(1988, 4, 12), "female", "+919800000001"),
+             ("P-000002", "Rohan", "Iyer", date(1975, 9, 3), "male", "+919800000002"))
+    for pid, fn, ln, dob, sex, phone in seeds:
         s.add(Patient(id=pid, first_name=fn, last_name=ln, date_of_birth=dob, sex=sex, phone=phone,
                       email=f"{pid.lower()}@example.com", reminder_channel="sms"))
+    s.flush()  # parents first: there is no ORM relationship to order the inserts
+    for pid, *_ in seeds:
         for k in CONSENT_KINDS:
             s.add(Consent(patient_id=pid, kind=k, granted=True, recorded_by="seed"))
 
@@ -100,6 +103,7 @@ def build_router(rt: ServiceRuntime) -> APIRouter:
         pid = _next_id(s)
         p = Patient(id=pid, **body.model_dump(exclude={"consents"}))
         s.add(p)
+        s.flush()  # patient row before its consents (foreign key)
         for c in body.consents:
             s.add(Consent(patient_id=pid, kind=c.kind, granted=c.granted, recorded_by=user.sub))
         s.flush()

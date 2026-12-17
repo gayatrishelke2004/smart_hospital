@@ -78,6 +78,12 @@ class Database:
                 kw["poolclass"] = StaticPool
         self.url = url
         self.engine: Engine = create_engine(url, **kw)
+        if url.startswith("sqlite"):
+            from sqlalchemy import event
+
+            @event.listens_for(self.engine, "connect")
+            def _fk_on(dbapi_conn, _record):  # enforce foreign keys like PostgreSQL
+                dbapi_conn.execute("PRAGMA foreign_keys=ON")
         self.SessionLocal = sessionmaker(bind=self.engine, expire_on_commit=False)
         self.base = base
         self.infra = InfraTables(base.metadata) if "outbox" not in base.metadata.tables else _existing(base.metadata)

@@ -64,8 +64,11 @@ def seed(s: Session) -> None:
         return
     for did, name, block in DEPARTMENTS:
         s.add(Department(id=did, name=name, block=block))
+    s.flush()
     for doc_id, name, dept in DOCTORS:
         s.add(Doctor(id=doc_id, display_name=name, department_id=dept, active=True))
+    s.flush()  # departments -> doctors -> schedule rules (foreign keys)
+    for doc_id, _name, _dept in DOCTORS:
         for wd in range(6):  # Mon-Sat
             s.add(ScheduleRule(doctor_id=doc_id, weekday=wd, start_time=time(9, 0), end_time=time(13, 0), slot_minutes=15))
             s.add(ScheduleRule(doctor_id=doc_id, weekday=wd, start_time=time(14, 0), end_time=time(17, 0), slot_minutes=15))
