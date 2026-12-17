@@ -1,0 +1,5 @@
+// 13. Guardrail blocks by rule and agent (team query). Dashboard 5; guardrail spike alert.
+AppMetrics
+| where TimeGenerated > ago(24h) and Name == 'sh.agent.guardrail_blocks'
+| summarize blocks = sum(Sum) by rule = tostring(Properties.rule), agent = tostring(Properties.agent), bin(TimeGenerated, 1h)
+| render columnchart

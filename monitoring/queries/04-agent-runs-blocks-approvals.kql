@@ -1,0 +1,5 @@
+// 4. Agent runs, guardrail blocks and approvals (reference query 7.10-4). Dashboard 5.
+AppMetrics
+| where TimeGenerated > ago(24h)
+| where Name in ('sh.agent.runs', 'sh.agent.guardrail_blocks', 'sh.agent.approvals')
+| summarize total = sum(Sum) by Name, agent = tostring(Properties.agent), status = tostring(coalesce(Properties.status, Properties.rule, Properties.outcome)), bin(TimeGenerated, 1h)

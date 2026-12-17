@@ -1,0 +1,237 @@
+# Smart Hospital Platform - local development stack
+#   cp .env.example .env && docker compose up --build
+# Gateway: http://localhost:8080   Jaeger (traces): http://localhost:16686
+# Synthetic data only. Never load real patient information.
+
+x-common-env: &common-env
+  BUS_BACKEND: redis
+  REDIS_URL: redis://redis:6379/0
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+  PATIENT_REF_HMAC_KEY: ${PATIENT_REF_HMAC_KEY:?set PATIENT_REF_HMAC_KEY in .env}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  AUTO_CREATE_SCHEMA: "true"
+  DOCTOR_STAFF_SERVICE_URL: http://doctor-staff-service:8000
+  BED_WARD_SERVICE_URL: http://bed-ward-service:8000
+
+x-service: &service
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+    otel-collector: { condition: service_started }
+
+x-agent-env: &agent-env
+  <<: *common-env
+  AGENT_TOOLS: mcp
+  AOAI_ENDPOINT: ${AOAI_ENDPOINT:-}
+  CHAT_DEPLOYMENT: ${CHAT_DEPLOYMENT:-gpt-4o-mini}
+  EMBED_DEPLOYMENT: ${EMBED_DEPLOYMENT:-text-embedding-3-small}
+  SEARCH_ENDPOINT: ${SEARCH_ENDPOINT:-}
+  SEARCH_INDEX: ${SEARCH_INDEX:-hospital-knowledge}
+  MAX_TOKENS_PER_REQUEST: "800"
+  DAILY_TOKEN_BUDGET: "200000"
+
+services:
+  postgres:
+    image: postgres:16
+    environment: { POSTGRES_PASSWORD: "${PG_PASSWORD:?set PG_PASSWORD in .env}" }
+    volumes: [ "./infra/local/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro", "pgdata:/var/lib/postgresql/data" ]
+    ports: [ "5432:5432" ]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 5s, retries: 20 }
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.111.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes: [ "./infra/local/otel-collector.yaml:/etc/otelcol/config.yaml:ro" ]
+    depends_on: [ jaeger ]
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    ports: [ "16686:16686" ]
+
+  identity-service:
+    <<: *service
+    build: { context: ., dockerfile: services/identity/Dockerfile }
+    environment:
+      <<: *common-env
+      SERVICE_NAME: identity-service
+      DATABASE_URL: postgresql+psycopg://postgres:${PG_PASSWORD}@postgres:5432/identity
+      SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:-Synthetic#2026}
+
+  patient-service:
+    <<: *service
+    build: { context: ., dockerfile: services/patient/Dockerfile }
+    environment:
+      <<: *common-env
+      SERVICE_NAME: patient-service
+      DATABASE_URL: postgresql+psycopg://postgres:${PG_PASSWORD}@postgres:5432/patient
+
+  doctor-staff-service:
+    <<: *service
+    build: { context: ., dockerfile: services/doctor_staff/Dockerfile }
+    environment:
+      <<: *common-env
+      SERVICE_NAME: doctor-staff-service
+      DATABASE_URL: postgresql+psycopg://postgres:${PG_PASSWORD}@postgres:5432/doctor_staff
+
+  appointment-service:
+    <<: *service
+    build: { context: ., dockerfile: services/appointment/Dockerfile }
+    environment:
+      <<: *common-env
+      SERVICE_NAME: appointment-service
+      DATABASE_URL: postgresql+psycopg://postgres:${PG_PASSWORD}@postgres:5432/appointment
+
+  emr-service:
+    <<: *service
+    build: { context: ., dockerfile: services/emr/Dockerfile }
+    environment:
+      <<: *common-env
+      SERVICE_NAME: emr-service
+      DATABASE_URL: postgresql+psycopg://postgres:${PG_PASSWORD}@postgres:5432/emr
+
+  lab-service:
+    <<: *service
+    build: { context: ., dockerfile: services/lab/Dockerfile }
+    environment:
+      <<: *common-env
+      SERVICE_NAME: lab-service
+      DATABASE_URL: postgresql+psycopg://postgres:${PG_PASSWORD}@postgres:5432/lab
+
+  pharmacy-service:
+    <<: *service
+    build: { context: ., dockerfile: services/pharmacy/Dockerfile }
+    environment:
+      <<: *common-env
+      SERVICE_NAME: pharmacy-service
+      DATABASE_URL: postgresql+psycopg://postgres:${PG_PASSWORD}@postgres:5432/pharmacy
+
+  billing-service:
+    <<: *service
+    build: { context: ., dockerfile: services/billing/Dockerfile }
+    environment:
+      <<: *common-env
+      SERVICE_NAME: billing-service
+      DATABASE_URL: postgresql+psycopg://postgres:${PG_PASSWORD}@postgres:5432/billing
+      INVOICE_DIR: /tmp/invoices
+
+  bed-ward-service:
+    <<: *service
+    build: { context: ., dockerfile: services/bed_ward/Dockerfile }
+    environment:
+      <<: *common-env
+      SERVICE_NAME: bed-ward-service
+      DATABASE_URL: postgresql+psycopg://postgres:${PG_PASSWORD}@postgres:5432/bed_ward
+
+  notification-service:
+    <<: *service
+    build: { context: ., dockerfile: services/notification/Dockerfile }
+    environment:
+      <<: *common-env
+      SERVICE_NAME: notification-service
+      DATABASE_URL: postgresql+psycopg://postgres:${PG_PASSWORD}@postgres:5432/notification
+      MOCK_FAILURE_RATE: ${MOCK_FAILURE_RATE:-0}
+
+  api-gateway:
+    build: { context: ., dockerfile: gateway/Dockerfile }
+    environment:
+      <<: *common-env
+      SERVICE_NAME: api-gateway
+    ports: [ "8080:8000" ]
+    depends_on: [ identity-service, appointment-service, orchestrator ]
+
+  mcp-servers:
+    <<: *service
+    build: { context: ., dockerfile: agents/Dockerfile }
+    environment:
+      <<: *agent-env
+      SERVICE_NAME: mcp-servers
+      APP_MODULE: agents.mcp_servers.servers:app
+
+  orchestrator:
+    <<: *service
+    build: { context: ., dockerfile: agents/Dockerfile }
+    environment:
+      <<: *agent-env
+      SERVICE_NAME: orchestrator
+      APP_MODULE: agents.orchestrator.app:app
+      DATABASE_URL: postgresql+psycopg://postgres:${PG_PASSWORD}@postgres:5432/orchestrator
+      APPROVAL_TIMEOUT_MIN: "60"
+      A2A_CONCIERGE_URL: http://agent-concierge:8000/
+      A2A_TRIAGE_URL: http://agent-triage:8000/
+      A2A_CLINICAL_DOCS_URL: http://agent-clinical-docs:8000/
+      A2A_LAB_RESULTS_URL: http://agent-lab-results:8000/
+      A2A_PHARMACY_SAFETY_URL: http://agent-pharmacy-safety:8000/
+      A2A_BILLING_INSURANCE_URL: http://agent-billing-insurance:8000/
+      A2A_OPERATIONS_URL: http://agent-operations:8000/
+
+  agent-concierge:
+    <<: *service
+    build: { context: ., dockerfile: agents/Dockerfile }
+    environment:
+      <<: *agent-env
+      SERVICE_NAME: agent-concierge
+      APP_MODULE: agents.concierge.app:app
+      A2A_PUBLIC_URL: http://agent-concierge:8000/
+
+  agent-triage:
+    <<: *service
+    build: { context: ., dockerfile: agents/Dockerfile }
+    environment:
+      <<: *agent-env
+      SERVICE_NAME: agent-triage
+      APP_MODULE: agents.triage.app:app
+      A2A_PUBLIC_URL: http://agent-triage:8000/
+
+  agent-clinical-docs:
+    <<: *service
+    build: { context: ., dockerfile: agents/Dockerfile }
+    environment:
+      <<: *agent-env
+      SERVICE_NAME: agent-clinical-docs
+      APP_MODULE: agents.clinical_docs.app:app
+      A2A_PUBLIC_URL: http://agent-clinical-docs:8000/
+
+  agent-lab-results:
+    <<: *service
+    build: { context: ., dockerfile: agents/Dockerfile }
+    environment:
+      <<: *agent-env
+      SERVICE_NAME: agent-lab-results
+      APP_MODULE: agents.lab_results.app:app
+      A2A_PUBLIC_URL: http://agent-lab-results:8000/
+
+  agent-pharmacy-safety:
+    <<: *service
+    build: { context: ., dockerfile: agents/Dockerfile }
+    environment:
+      <<: *agent-env
+      SERVICE_NAME: agent-pharmacy-safety
+      APP_MODULE: agents.pharmacy_safety.app:app
+      A2A_PUBLIC_URL: http://agent-pharmacy-safety:8000/
+
+  agent-billing-insurance:
+    <<: *service
+    build: { context: ., dockerfile: agents/Dockerfile }
+    environment:
+      <<: *agent-env
+      SERVICE_NAME: agent-billing-insurance
+      APP_MODULE: agents.billing_insurance.app:app
+      A2A_PUBLIC_URL: http://agent-billing-insurance:8000/
+
+  agent-operations:
+    <<: *service
+    build: { context: ., dockerfile: agents/Dockerfile }
+    environment:
+      <<: *agent-env
+      SERVICE_NAME: agent-operations
+      APP_MODULE: agents.operations.app:app
+      A2A_PUBLIC_URL: http://agent-operations:8000/
+
+volumes:
+  pgdata: {}

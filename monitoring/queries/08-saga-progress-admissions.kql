@@ -1,0 +1,10 @@
+// 8. Admission-to-invoice saga progress (team query). Dashboard 4.
+// Each admission flows PatientAdmitted -> PatientDischarged -> charges -> InvoiceGenerated; stuck sagas have no later step.
+AppTraces
+| where TimeGenerated > ago(7d)
+| where tostring(Properties.event) == 'event.consumed'
+| extend event_type = tostring(Properties.event_type), cid = tostring(Properties.correlation_id)
+| where event_type in ('PatientAdmitted', 'PatientDischarged', 'InvoiceGenerated', 'AdmissionCancelled')
+| summarize steps = make_set(event_type), first = min(TimeGenerated), last = max(TimeGenerated) by cid
+| extend stage = case(steps has 'AdmissionCancelled', 'compensated', steps has 'InvoiceGenerated', 'invoiced', steps has 'PatientDischarged', 'discharged - awaiting invoice', 'admitted')
+| summarize sagas = count() by stage

@@ -1,0 +1,10 @@
+// 14. Telemetry privacy verification (acceptance test T9). Must return ZERO rows.
+// Replace the synthetic names with names from data/synthetic output.
+let names = dynamic(['Asha Verma', 'Rohan Iyer', 'Meera Nair']);
+union AppTraces, AppRequests, AppDependencies, AppExceptions
+| where TimeGenerated > ago(7d)
+| extend blob = strcat(tostring(column_ifexists('Message', '')), tostring(column_ifexists('Properties', '')), tostring(column_ifexists('Url', '')))
+| where blob has_any (names)
+   or blob matches regex @'[\w.+-]+@[\w-]+\.[a-z]{2,}'
+   or blob matches regex @'(^|[^0-9a-fA-F])\+?(91)?[6-9]\d{9}([^0-9a-fA-F]|$)'
+| project TimeGenerated, AppRoleName, Type, snippet = substring(blob, 0, 200)

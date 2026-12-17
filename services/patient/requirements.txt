@@ -1,0 +1,2 @@
+# service-specific dependencies (common deps come from common/pyproject.toml)
+email-validator==2.4.0

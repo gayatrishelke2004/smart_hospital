@@ -1,0 +1,6 @@
+// 17. SLO: booking requests faster than 800 ms (target 95 %) and succeeding (target 99 %) over 30 days.
+AppRequests
+| where TimeGenerated > ago(30d) and AppRoleName == 'appointment-service' and Name has 'POST /v1/appointments'
+| summarize total = count(), fast = countif(DurationMs < 800), ok = countif(toint(ResultCode) < 500)
+| extend latency_sli = round(100.0 * fast / total, 2), success_sli = round(100.0 * ok / total, 2)
+| extend latency_slo_met = latency_sli >= 95, success_slo_met = success_sli >= 99

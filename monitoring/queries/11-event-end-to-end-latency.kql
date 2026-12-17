@@ -1,0 +1,4 @@
+// 11. Event publish-to-consume latency by event type (team query). Dashboard 4; backlog alert.
+AppMetrics
+| where TimeGenerated > ago(6h) and Name == 'sh.events.latency_ms'
+| summarize avg_ms = sum(Sum) / sum(ItemCount), max_ms = max(Max), events = sum(ItemCount) by event_type = tostring(Properties.event_type), bin(TimeGenerated, 15m)

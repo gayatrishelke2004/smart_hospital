@@ -1,0 +1,181 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "name": "text-7059",
+      "content": {
+        "json": "# Messaging and Workflow (engineers, SRE)\nSmart Hospital Platform - synthetic data only. Telemetry is pseudonymised."
+      }
+    },
+    {
+      "type": 9,
+      "name": "parameters",
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "time",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 86400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 14400000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ]
+            }
+          },
+          {
+            "id": "svc",
+            "version": "KqlParameterItem/1.0",
+            "name": "Service",
+            "type": 2,
+            "multiSelect": true,
+            "quote": "'",
+            "delimiter": ",",
+            "query": "AppRequests | where TimeGenerated > ago(7d) | distinct AppRoleName | order by AppRoleName asc",
+            "value": [
+              "value::all"
+            ],
+            "defaultValue": "value::all",
+            "typeSettings": {
+              "showDefault": false,
+              "additionalResourceOptions": [
+                "value::all"
+              ]
+            },
+            "queryType": 0,
+            "resourceType": "microsoft.operationalinsights/workspaces"
+          }
+        ]
+      }
+    },
+    {
+      "type": 3,
+      "name": "slo4",
+      "customWidth": "100",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppMetrics | where TimeGenerated {TimeRange} | where Name in ('sh.events.consumed','sh.events.dead_lettered') | summarize v = sum(Sum) by Name\n| evaluate pivot(Name, sum(v)) | extend sli = round(100.0 * todouble(['sh.events.consumed']) / (todouble(['sh.events.consumed']) + todouble(['sh.events.dead_lettered'])), 3), target = 99.9",
+        "size": 0,
+        "title": "SLO: events processed without dead-lettering (target 99.9 %)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "tiles"
+      }
+    },
+    {
+      "type": 3,
+      "name": "active",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AzureMetrics | where TimeGenerated {TimeRange} | where ResourceProvider == 'MICROSOFT.SERVICEBUS' and MetricName in ('ActiveMessages','DeadletteredMessages') | summarize max(Maximum) by bin(TimeGenerated, 5m), MetricName",
+        "size": 0,
+        "title": "Active and dead-letter messages per entity",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "pubcon",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppMetrics | where TimeGenerated {TimeRange} | where Name in ('sh.events.published','sh.events.consumed') | summarize v = sum(Sum) by bin(TimeGenerated, 5m), Name",
+        "size": 0,
+        "title": "Publish versus consume rate",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "lat",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppMetrics | where TimeGenerated {TimeRange} | where Name == 'sh.events.latency_ms' | summarize max_ms = max(Max), avg_ms = sum(Sum)/sum(ItemCount) by bin(TimeGenerated, 5m), event_type = tostring(Properties.event_type)",
+        "size": 0,
+        "title": "Event end-to-end latency (max ms) - oldest-message proxy",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "dlq",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppMetrics | where TimeGenerated {TimeRange} | where Name == 'sh.events.dead_lettered' | summarize dead = sum(Sum) by event_type = tostring(Properties.event_type), service = tostring(Properties.service)",
+        "size": 0,
+        "title": "Dead-lettered by event type",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "name": "outbox",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppTraces | where TimeGenerated {TimeRange} | where AppRoleName in ({Service}) | where tostring(Properties.event) == 'event.publish_failed' | summarize failures = count() by bin(TimeGenerated, 5m), AppRoleName",
+        "size": 0,
+        "title": "Outbox publish failures (backlog building)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "saga",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppTraces | where TimeGenerated {TimeRange} | where tostring(Properties.event) == 'event.consumed'\n| extend event_type = tostring(Properties.event_type), cid = tostring(Properties.correlation_id)\n| where event_type in ('PatientAdmitted','PatientDischarged','InvoiceGenerated','AdmissionCancelled')\n| summarize steps = make_set(event_type) by cid\n| extend stage = case(steps has 'AdmissionCancelled', 'compensated', steps has 'InvoiceGenerated', 'invoiced', steps has 'PatientDischarged', 'discharged', 'admitted')\n| summarize sagas = count() by stage",
+        "size": 0,
+        "title": "Admission saga progress",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "piechart"
+      }
+    }
+  ],
+  "fallbackResourceIds": [
+    "{workspace}"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

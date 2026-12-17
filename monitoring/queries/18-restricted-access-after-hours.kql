@@ -1,0 +1,6 @@
+// 18. Access to restricted records outside working hours (08:00-20:00 IST) by role (team query). Dashboard 6.
+AppTraces
+| where TimeGenerated > ago(7d) and tostring(Properties.event) == 'audit.access'
+| extend local = datetime_utc_to_local(TimeGenerated, 'Asia/Kolkata'), role = tostring(Properties.user_role)
+| where hourofday(local) < 8 or hourofday(local) >= 20
+| summarize accesses = count() by role, resource = tostring(Properties.resource_type), AppRoleName, bin(TimeGenerated, 1h)

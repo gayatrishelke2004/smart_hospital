@@ -1,0 +1,13 @@
+<!-- Identity API: login is public, so no JWT validation; strict rate limit per client IP. -->
+<policies>
+  <inbound>
+    <base />
+    <set-header name="x-correlation-id" exists-action="skip">
+      <value>@("c-" + Guid.NewGuid().ToString("N").Substring(0, 12))</value>
+    </set-header>
+    <rate-limit-by-key calls="10" renewal-period="60" counter-key="@(context.Request.IpAddress)" />
+  </inbound>
+  <backend><forward-request timeout="15" /></backend>
+  <outbound><base /></outbound>
+  <on-error><base /></on-error>
+</policies>

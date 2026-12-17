@@ -1,0 +1,5 @@
+// 10. Critical lab alert handling: sent, acknowledged, late (team query). Dashboard 3; alert source.
+AppMetrics
+| where TimeGenerated > ago(7d) and Name == 'sh.lab.critical_alerts'
+| summarize alerts = sum(Sum) by status = tostring(Properties.status), bin(TimeGenerated, 1h)
+| render columnchart

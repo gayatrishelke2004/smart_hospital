@@ -1,0 +1,8 @@
+// 9. Human approvals waiting and approval wait time (team query). Dashboard 5.
+AppMetrics
+| where TimeGenerated > ago(24h) and Name == 'sh.agent.approval_wait_ms'
+| summarize decisions = sum(ItemCount), avg_wait_min = sum(Sum) / sum(ItemCount) / 60000.0, max_wait_min = max(Max) / 60000.0 by agent = tostring(Properties.agent)
+| join kind=leftouter (
+    AppTraces | where TimeGenerated > ago(24h) and tostring(Properties.event) == 'approval.expired'
+    | summarize expired = count() by agent = tostring(Properties.agent)) on agent
+| project agent, decisions, avg_wait_min, max_wait_min, expired = coalesce(expired, 0)

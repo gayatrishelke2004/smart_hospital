@@ -1,0 +1,1 @@
+# service-specific dependencies (common deps come from common/pyproject.toml)

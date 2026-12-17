@@ -1,0 +1,437 @@
+{
+  "results": [
+    {
+      "scenario": "s1_booking_by_agent",
+      "passed": true,
+      "seconds": 2.3
+    },
+    {
+      "scenario": "s2_walk_in",
+      "passed": true,
+      "seconds": 7.1
+    },
+    {
+      "scenario": "s3_critical_value",
+      "passed": true,
+      "seconds": 3.3
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "passed": true,
+      "seconds": 4.0
+    },
+    {
+      "scenario": "s5_surge_brief",
+      "passed": true,
+      "seconds": 0.5
+    }
+  ],
+  "calls": [
+    {
+      "scenario": "s1_booking_by_agent",
+      "user": "patient1",
+      "call": "POST /chat/v1/chat",
+      "status": 200,
+      "correlation_id": "c-e2e-9f9eb618"
+    },
+    {
+      "scenario": "s1_booking_by_agent",
+      "user": "patient1",
+      "call": "POST /chat/v1/chat",
+      "status": 200,
+      "correlation_id": "c-e2e-1a92dc1b"
+    },
+    {
+      "scenario": "s1_booking_by_agent",
+      "user": "patient1",
+      "call": "GET /appointment/v1/appointments",
+      "status": 200,
+      "correlation_id": "c-e2e-40544ce7"
+    },
+    {
+      "scenario": "s1_booking_by_agent",
+      "user": "reception1",
+      "call": "GET /notification/v1/notifications",
+      "status": 200,
+      "correlation_id": "c-e2e-6d8200ca"
+    },
+    {
+      "scenario": "s1_booking_by_agent",
+      "user": "reception1",
+      "call": "GET /notification/v1/notifications",
+      "status": 200,
+      "correlation_id": "c-e2e-4df17369"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "reception1",
+      "call": "POST /patient/v1/patients",
+      "status": 201,
+      "correlation_id": "c-e2e-4dac4598"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "reception1",
+      "call": "GET /appointment/v1/appointments/slots",
+      "status": 200,
+      "correlation_id": "c-e2e-db1e6291"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "reception1",
+      "call": "POST /appointment/v1/appointments",
+      "status": 201,
+      "correlation_id": "c-e2e-64eb8cf4"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "reception1",
+      "call": "POST /appointment/v1/appointments/A-B212DF98/checkin",
+      "status": 200,
+      "correlation_id": "c-e2e-68c1dfa6"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "nurse1",
+      "call": "GET /emr/v1/encounters",
+      "status": 200,
+      "correlation_id": "c-e2e-de0185ff"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "nurse1",
+      "call": "GET /emr/v1/encounters",
+      "status": 200,
+      "correlation_id": "c-e2e-c6ffd2c5"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "nurse1",
+      "call": "POST /emr/v1/encounters/E-CA9D5E15/vitals",
+      "status": 201,
+      "correlation_id": "c-e2e-737cfa2e"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "nurse1",
+      "call": "POST /chat/v1/chat",
+      "status": 200,
+      "correlation_id": "c-e2e-68b7d880"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "doctor1",
+      "call": "POST /appointment/v1/appointments/A-B212DF98/start",
+      "status": 200,
+      "correlation_id": "c-e2e-1cac0599"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "doctor1",
+      "call": "POST /emr/v1/encounters/E-CA9D5E15/notes",
+      "status": 201,
+      "correlation_id": "c-e2e-04ef8215"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "doctor1",
+      "call": "POST /emr/v1/encounters/E-CA9D5E15/diagnoses",
+      "status": 201,
+      "correlation_id": "c-e2e-7331fc8d"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "doctor1",
+      "call": "POST /emr/v1/encounters/E-CA9D5E15/orders",
+      "status": 201,
+      "correlation_id": "c-e2e-56528f17"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "labtech1",
+      "call": "GET /lab/v1/lab/orders",
+      "status": 200,
+      "correlation_id": "c-e2e-bf648ca8"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "labtech1",
+      "call": "GET /lab/v1/lab/orders",
+      "status": 200,
+      "correlation_id": "c-e2e-03edc06c"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "labtech1",
+      "call": "POST /lab/v1/lab/orders/LO-DDD4C82F/results",
+      "status": 201,
+      "correlation_id": "c-e2e-bd23b0d7"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "doctor1",
+      "call": "POST /emr/v1/prescriptions",
+      "status": 201,
+      "correlation_id": "c-e2e-6b267f64"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "pharma1",
+      "call": "GET /pharmacy/v1/pharmacy/queue/RX-E3CD83B6",
+      "status": 404,
+      "correlation_id": "c-e2e-b0baa83f"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "pharma1",
+      "call": "GET /pharmacy/v1/pharmacy/queue/RX-E3CD83B6",
+      "status": 200,
+      "correlation_id": "c-e2e-28dd0406"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "pharma1",
+      "call": "POST /pharmacy/v1/pharmacy/queue/RX-E3CD83B6/verify",
+      "status": 200,
+      "correlation_id": "c-e2e-a7aef41f"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "pharma1",
+      "call": "POST /pharmacy/v1/pharmacy/dispense",
+      "status": 201,
+      "correlation_id": "c-e2e-d0296b62"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "doctor1",
+      "call": "POST /emr/v1/encounters/E-CA9D5E15/close",
+      "status": 200,
+      "correlation_id": "c-e2e-2ec095bf"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "billing1",
+      "call": "GET /billing/v1/charges",
+      "status": 200,
+      "correlation_id": "c-e2e-11e0bc7d"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "billing1",
+      "call": "GET /billing/v1/charges",
+      "status": 200,
+      "correlation_id": "c-e2e-6b8d3351"
+    },
+    {
+      "scenario": "s2_walk_in",
+      "user": "billing1",
+      "call": "POST /billing/v1/invoices",
+      "status": 201,
+      "correlation_id": "c-e2e-c86d5c07"
+    },
+    {
+      "scenario": "s3_critical_value",
+      "user": "doctor2",
+      "call": "POST /emr/v1/encounters",
+      "status": 201,
+      "correlation_id": "c-e2e-efc3c3ba"
+    },
+    {
+      "scenario": "s3_critical_value",
+      "user": "doctor2",
+      "call": "POST /emr/v1/encounters/E-888399D6/orders",
+      "status": 201,
+      "correlation_id": "c-e2e-2858a7a6"
+    },
+    {
+      "scenario": "s3_critical_value",
+      "user": "labtech1",
+      "call": "GET /lab/v1/lab/orders",
+      "status": 200,
+      "correlation_id": "c-e2e-766c8c1a"
+    },
+    {
+      "scenario": "s3_critical_value",
+      "user": "labtech1",
+      "call": "GET /lab/v1/lab/orders",
+      "status": 200,
+      "correlation_id": "c-e2e-c3d401fe"
+    },
+    {
+      "scenario": "s3_critical_value",
+      "user": "labtech1",
+      "call": "POST /lab/v1/lab/orders/LO-56939C5B/results",
+      "status": 201,
+      "correlation_id": "c-e2e-7dc2f1b2"
+    },
+    {
+      "scenario": "s3_critical_value",
+      "user": "doctor2",
+      "call": "GET /lab/v1/lab/critical",
+      "status": 200,
+      "correlation_id": "c-e2e-33e93c73"
+    },
+    {
+      "scenario": "s3_critical_value",
+      "user": "doctor2",
+      "call": "GET /lab/v1/lab/critical",
+      "status": 200,
+      "correlation_id": "c-e2e-10e6a605"
+    },
+    {
+      "scenario": "s3_critical_value",
+      "user": "doctor2",
+      "call": "POST /lab/v1/lab/critical/1/ack",
+      "status": 200,
+      "correlation_id": "c-e2e-da13142b"
+    },
+    {
+      "scenario": "s3_critical_value",
+      "user": "doctor2",
+      "call": "GET /chat/v1/approvals",
+      "status": 200,
+      "correlation_id": "c-e2e-f88b8bac"
+    },
+    {
+      "scenario": "s3_critical_value",
+      "user": "doctor2",
+      "call": "POST /chat/v1/approvals/3/decision",
+      "status": 200,
+      "correlation_id": "c-e2e-d0070f58"
+    },
+    {
+      "scenario": "s3_critical_value",
+      "user": "patient2",
+      "call": "GET /lab/v1/lab/patients/P-000002/released",
+      "status": 200,
+      "correlation_id": "c-e2e-0f4bf304"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "nurse1",
+      "call": "POST /beds/v1/admissions",
+      "status": 201,
+      "correlation_id": "c-e2e-8531bf95"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "doctor1",
+      "call": "GET /emr/v1/encounters",
+      "status": 200,
+      "correlation_id": "c-e2e-6776daa9"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "doctor1",
+      "call": "GET /emr/v1/encounters",
+      "status": 200,
+      "correlation_id": "c-e2e-9454c8cb"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "nurse1",
+      "call": "POST /emr/v1/encounters/E-829B97B7/vitals",
+      "status": 201,
+      "correlation_id": "c-e2e-2227e6dc"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "doctor1",
+      "call": "POST /emr/v1/encounters/E-829B97B7/notes",
+      "status": 201,
+      "correlation_id": "c-e2e-5a339c28"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "doctor1",
+      "call": "POST /emr/v1/encounters/E-829B97B7/notes",
+      "status": 201,
+      "correlation_id": "c-e2e-12a456e9"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "doctor1",
+      "call": "POST /emr/v1/encounters/E-829B97B7/notes",
+      "status": 201,
+      "correlation_id": "c-e2e-dfdeb607"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "doctor1",
+      "call": "POST /chat/v1/workflows/discharge",
+      "status": 200,
+      "correlation_id": "c-e2e-6758b069"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "doctor1",
+      "call": "GET /chat/v1/approvals",
+      "status": 200,
+      "correlation_id": "c-e2e-648eb8d5"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "doctor1",
+      "call": "POST /chat/v1/approvals/4/decision",
+      "status": 200,
+      "correlation_id": "c-e2e-c6cfdcc7"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "doctor1",
+      "call": "POST /emr/v1/encounters/E-829B97B7/close",
+      "status": 200,
+      "correlation_id": "c-e2e-0b6aa0d0"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "nurse1",
+      "call": "POST /beds/v1/admissions/ADM-AFFF1917/discharge",
+      "status": 200,
+      "correlation_id": "c-e2e-5d1a993b"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "billing1",
+      "call": "GET /billing/v1/charges",
+      "status": 200,
+      "correlation_id": "c-e2e-73e44613"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "billing1",
+      "call": "GET /billing/v1/charges",
+      "status": 200,
+      "correlation_id": "c-e2e-d4d16020"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "billing1",
+      "call": "POST /billing/v1/invoices",
+      "status": 201,
+      "correlation_id": "c-e2e-0283fa9f"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "billing1",
+      "call": "POST /chat/v1/chat",
+      "status": 200,
+      "correlation_id": "c-e2e-acc97d01"
+    },
+    {
+      "scenario": "s4_admission_discharge_billing",
+      "user": "patient1",
+      "call": "POST /chat/v1/chat",
+      "status": 200,
+      "correlation_id": "c-e2e-85125df2"
+    },
+    {
+      "scenario": "s5_surge_brief",
+      "user": "admin1",
+      "call": "POST /chat/v1/workflows/ops-brief",
+      "status": 200,
+      "correlation_id": "c-e2e-6e633391"
+    }
+  ]
+}

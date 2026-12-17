@@ -1,0 +1,166 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "name": "text-3776",
+      "content": {
+        "json": "# Security and Audit (security, compliance) - restricted access\nSmart Hospital Platform - synthetic data only. Telemetry is pseudonymised."
+      }
+    },
+    {
+      "type": 9,
+      "name": "parameters",
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "time",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 86400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 14400000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ]
+            }
+          },
+          {
+            "id": "svc",
+            "version": "KqlParameterItem/1.0",
+            "name": "Service",
+            "type": 2,
+            "multiSelect": true,
+            "quote": "'",
+            "delimiter": ",",
+            "query": "AppRequests | where TimeGenerated > ago(7d) | distinct AppRoleName | order by AppRoleName asc",
+            "value": [
+              "value::all"
+            ],
+            "defaultValue": "value::all",
+            "typeSettings": {
+              "showDefault": false,
+              "additionalResourceOptions": [
+                "value::all"
+              ]
+            },
+            "queryType": 0,
+            "resourceType": "microsoft.operationalinsights/workspaces"
+          }
+        ]
+      }
+    },
+    {
+      "type": 3,
+      "name": "fail",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppMetrics | where TimeGenerated {TimeRange} | where Name == 'sh.auth.failures' | summarize failures = sum(Sum) by bin(TimeGenerated, 15m), reason = tostring(Properties.reason)",
+        "size": 0,
+        "title": "Failed logins and token errors",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "403",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppTraces | where TimeGenerated {TimeRange} | where tostring(Properties.event) == 'access.denied' | summarize denied = count() by role = tostring(Properties.user_role), AppRoleName, reason = tostring(Properties.reason)",
+        "size": 0,
+        "title": "403 by role and service",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "name": "restricted",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppTraces | where TimeGenerated {TimeRange} | where tostring(Properties.event) == 'audit.access' | summarize accesses = count() by role = tostring(Properties.user_role), resource = tostring(Properties.resource_type), action = tostring(Properties.action)",
+        "size": 0,
+        "title": "Access to restricted records by role",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "name": "afterhours",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppTraces | where TimeGenerated {TimeRange} | where tostring(Properties.event) == 'audit.access' | extend h = hourofday(datetime_utc_to_local(TimeGenerated, 'Asia/Kolkata')) | where h < 8 or h >= 20 | summarize accesses = count() by role = tostring(Properties.user_role), bin(TimeGenerated, 1h)",
+        "size": 0,
+        "title": "After-hours access (outside 08:00-20:00 IST)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "barchart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "unusual",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let baseline = AppTraces | where TimeGenerated between (ago(8d) .. ago(1d)) and tostring(Properties.event) == 'audit.access'\n  | summarize per_hour = count() / 168.0 by role = tostring(Properties.user_role);\nAppTraces | where TimeGenerated {TimeRange} | where tostring(Properties.event) == 'audit.access'\n| summarize now = count() by role = tostring(Properties.user_role), bin(TimeGenerated, 1h)\n| join kind=leftouter baseline on role | extend ratio = now / max_of(per_hour, 1.0) | where ratio > 3",
+        "size": 0,
+        "title": "Unusual access volume (per role, vs 7-day hourly baseline)",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "name": "volume",
+      "customWidth": "50",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "AppTraces | where TimeGenerated {TimeRange} | where tostring(Properties.audit) == 'true' or tostring(Properties.event) startswith 'audit.' | summarize events = count() by bin(TimeGenerated, 1h)",
+        "size": 0,
+        "title": "Audit event volume",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "timechart"
+      }
+    }
+  ],
+  "fallbackResourceIds": [
+    "{workspace}"
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

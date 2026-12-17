@@ -1,0 +1,8 @@
+// 3. Follow one business flow across services, events and agents (reference query 7.10-3).
+// Replace the correlation id (from the x-correlation-id response header or an event envelope).
+let cid = 'c-8841';
+union
+  (AppTraces | where tostring(Properties.correlation_id) == cid | project TimeGenerated, AppRoleName, Kind = "log", What = tostring(Properties.event), Detail = Message),
+  (AppRequests | where tostring(Properties.correlation_id) == cid | project TimeGenerated, AppRoleName, Kind = "request", What = Name, Detail = tostring(ResultCode)),
+  (AppDependencies | where tostring(Properties.correlation_id) == cid | project TimeGenerated, AppRoleName, Kind = "span", What = Name, Detail = tostring(DurationMs))
+| order by TimeGenerated asc

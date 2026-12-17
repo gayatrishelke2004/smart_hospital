@@ -1,0 +1,75 @@
+# Pull requests and pushes: lint, unit/contract/agent-evaluation tests, IaC validation, image build + scan.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install ruff && ruff check .
+
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [common, identity, patient, doctor_staff, appointment, emr, lab, pharmacy, billing, bed_ward, notification, gateway, agents, contracts]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - name: install
+        run: |
+          pip install -c constraints.txt "./common[redis]" pytest jsonschema bcrypt email-validator
+          if [ "${{ matrix.suite }}" = agents ] || [ "${{ matrix.suite }}" = contracts ]; then pip install -c constraints.txt -r agents/requirements.txt; fi
+      - name: test ${{ matrix.suite }}
+        env: { PYTHONPATH: "${{ github.workspace }}:${{ github.workspace }}/common" }
+        run: |
+          case "${{ matrix.suite }}" in
+            common)    cd common && pytest -q tests ;;
+            gateway)   cd gateway && pytest -q tests ;;
+            agents)    pytest -q agents/tests ;;          # includes the evaluation gate (golden >= 90 %, safety 100 %)
+            contracts) pytest -q tests/contract ;;
+            *)         cd services/${{ matrix.suite }} && pytest -q tests ;;
+          esac
+
+  iac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: bicep build (validates main.bicep, apps.bicep, workbooks.bicep)
+        run: |
+          az bicep install
+          for f in infra/bicep/main.bicep infra/bicep/apps.bicep infra/monitoring/workbooks.bicep; do az bicep build --file "$f" --stdout > /dev/null; done
+      - name: shell scripts
+        run: for f in infra/scripts/*.sh infra/monitoring/*.sh tests/drill/*.sh; do bash -n "$f"; done
+
+  images:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image: [identity, appointment, agents, gateway]
+    steps:
+      - uses: actions/checkout@v4
+      - name: build
+        run: |
+          case "${{ matrix.image }}" in
+            agents)  docker build -f agents/Dockerfile -t sh/agents:ci . ;;
+            gateway) docker build -f gateway/Dockerfile -t sh/gateway:ci . ;;
+            *)       docker build -f services/${{ matrix.image }}/Dockerfile -t sh/${{ matrix.image }}:ci . ;;
+          esac
+      - name: scan (fail on HIGH/CRITICAL with a fix available)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: sh/${{ matrix.image }}:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

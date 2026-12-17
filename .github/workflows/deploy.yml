@@ -1,0 +1,121 @@
+# Push to main: build changed images, scan, migrate, deploy a new revision at 0 % traffic,
+# smoke test, shift traffic (automatic rollback on failure), then end-to-end smoke through APIM.
+# Azure login uses OIDC federated credentials (no stored secrets): set repository variables
+# AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, RG; secret E2E_PASSWORD (synthetic users).
+name: deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+concurrency: { group: deploy-main, cancel-in-progress: false }
+env:
+  RG: ${{ vars.RG || 'rg-smarthospital-dev' }}
+  IMAGE_TAG: ${{ github.sha }}
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.f.outputs.services }}
+      agents: ${{ steps.f.outputs.agents }}
+      gateway: ${{ steps.f.outputs.gateway }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - id: f
+        run: |
+          CHANGED=$(git diff --name-only HEAD~1 HEAD || true)
+          ALL="identity patient doctor_staff appointment emr lab pharmacy billing bed_ward notification"
+          if echo "$CHANGED" | grep -qE '^(common/|constraints.txt)'; then S="$ALL"; else
+            S=$(for s in $ALL; do echo "$CHANGED" | grep -q "^services/$s/" && echo -n "$s "; done); fi
+          echo "services=$(echo $S | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read().split()))')" >> "$GITHUB_OUTPUT"
+          echo "agents=$(echo "$CHANGED" | grep -qE '^(agents/|common/|data/knowledge/)' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "gateway=$(echo "$CHANGED" | grep -qE '^(gateway/|common/)' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  service:
+    needs: changes
+    if: needs.changes.outputs.services != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { svc: "${{ fromJson(needs.changes.outputs.services) }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with: { client-id: "${{ vars.AZURE_CLIENT_ID }}", tenant-id: "${{ vars.AZURE_TENANT_ID }}", subscription-id: "${{ vars.AZURE_SUBSCRIPTION_ID }}" }
+      - name: unit + contract tests
+        env: { PYTHONPATH: "${{ github.workspace }}:${{ github.workspace }}/common" }
+        run: |
+          pip install -q -c constraints.txt "./common[redis]" pytest jsonschema bcrypt email-validator
+          cd services/${{ matrix.svc }} && pytest -q tests
+      - name: build and push
+        run: |
+          ACR=$(az acr list -g "$RG" --query "[0].name" -o tsv)
+          az acr build -r "$ACR" -t "${{ matrix.svc }}:$IMAGE_TAG" -f services/${{ matrix.svc }}/Dockerfile .
+          echo "IMAGE=$(az acr show -n $ACR --query loginServer -o tsv)/${{ matrix.svc }}:$IMAGE_TAG" >> "$GITHUB_ENV"
+          az acr login -n "$ACR"
+      - name: image scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with: { image-ref: "${{ env.IMAGE }}", severity: "HIGH,CRITICAL", ignore-unfixed: true, exit-code: "1" }
+      - name: database migration (controlled step)
+        run: |
+          JOB=migrate-$(echo ${{ matrix.svc }} | tr _ -)
+          az containerapp job update -g "$RG" -n "$JOB" --image "$IMAGE" -o none
+          EXEC=$(az containerapp job start -g "$RG" -n "$JOB" --query name -o tsv)
+          for i in $(seq 1 60); do
+            S=$(az containerapp job execution show -g "$RG" -n "$JOB" --job-execution-name "$EXEC" --query properties.status -o tsv)
+            [ "$S" = Succeeded ] && exit 0; [ "$S" = Failed ] && exit 1; sleep 5; done; exit 1
+      - name: new revision, smoke test, shift traffic (rollback on failure)
+        run: |
+          APP=$(echo ${{ matrix.svc }} | tr _ -)-service
+          ./infra/scripts/rollout.sh "$APP" "${{ matrix.svc }}" "$IMAGE_TAG"
+
+  agents:
+    needs: changes
+    if: needs.changes.outputs.agents == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with: { client-id: "${{ vars.AZURE_CLIENT_ID }}", tenant-id: "${{ vars.AZURE_TENANT_ID }}", subscription-id: "${{ vars.AZURE_SUBSCRIPTION_ID }}" }
+      - name: agent evaluation gate
+        env: { PYTHONPATH: "${{ github.workspace }}:${{ github.workspace }}/common" }
+        run: |
+          pip install -q -c constraints.txt "./common[redis]" -r agents/requirements.txt pytest jsonschema
+          pytest -q agents/tests
+      - name: build, scan and roll out
+        run: |
+          ACR=$(az acr list -g "$RG" --query "[0].name" -o tsv)
+          az acr build -r "$ACR" -t "agents:$IMAGE_TAG" -f agents/Dockerfile .
+          for app in mcp-servers agent-concierge agent-triage agent-clinical-docs agent-lab-results agent-pharmacy-safety agent-billing-insurance agent-operations orchestrator; do
+            ./infra/scripts/rollout.sh "$app" agents "$IMAGE_TAG"
+          done
+
+  gateway:
+    needs: changes
+    if: needs.changes.outputs.gateway == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with: { client-id: "${{ vars.AZURE_CLIENT_ID }}", tenant-id: "${{ vars.AZURE_TENANT_ID }}", subscription-id: "${{ vars.AZURE_SUBSCRIPTION_ID }}" }
+      - run: |
+          ACR=$(az acr list -g "$RG" --query "[0].name" -o tsv)
+          az acr build -r "$ACR" -t "gateway:$IMAGE_TAG" -f gateway/Dockerfile .
+          ./infra/scripts/rollout.sh api-gateway gateway "$IMAGE_TAG"
+
+  smoke:
+    needs: [service, agents, gateway]
+    if: always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with: { client-id: "${{ vars.AZURE_CLIENT_ID }}", tenant-id: "${{ vars.AZURE_TENANT_ID }}", subscription-id: "${{ vars.AZURE_SUBSCRIPTION_ID }}" }
+      - name: end-to-end smoke through API Management (scenarios 1 and 5)
+        run: |
+          pip install -q httpx
+          GW=$(az apim list -g "$RG" --query "[0].gatewayUrl" -o tsv)
+          python tests/e2e/scenarios.py --gateway "$GW" --password "${{ secrets.E2E_PASSWORD }}" --only s1 s5

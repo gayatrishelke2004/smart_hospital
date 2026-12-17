@@ -1,0 +1,2 @@
+# service-specific dependencies (common deps come from common/pyproject.toml)
+bcrypt==5.1.0

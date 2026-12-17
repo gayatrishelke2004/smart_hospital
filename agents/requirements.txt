@@ -1,0 +1,13 @@
+# agent layer (on top of common[all]); pinned in constraints.txt where tested
+langgraph==1.3.4
+langchain-core==1.9.5
+langchain-openai>=0.2
+mcp==1.30.0
+azure-identity>=1.16
+azure-search-documents>=11.5
+azure-monitor-query>=1.4
+azure-ai-projects>=1.0
+azure-ai-agents>=1.0
+langgraph-checkpoint-postgres>=2.0
+openai>=1.40
+uvicorn[standard]

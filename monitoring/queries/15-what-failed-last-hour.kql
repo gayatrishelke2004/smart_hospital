@@ -1,0 +1,6 @@
+// 15. "What failed in the last hour, where and why?" grouped by error code (team query). Dashboard 1/2.
+union
+  (AppExceptions | where TimeGenerated > ago(1h) | project TimeGenerated, AppRoleName, code = tostring(Properties["error.code"]), what = ProblemId, OperationId),
+  (AppTraces | where TimeGenerated > ago(1h) and SeverityLevel >= 3 | project TimeGenerated, AppRoleName, code = tostring(Properties.error_code), what = tostring(Properties.event), OperationId)
+| summarize count_ = count(), last_seen = max(TimeGenerated), sample_operation = any(OperationId) by AppRoleName, code, what
+| order by count_ desc

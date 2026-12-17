@@ -1,0 +1,8 @@
+// 12. Tokens and estimated cost per agent per day (team query). Dashboard 5. Update prices to your model's rates.
+let price_per_1k = dynamic({"prompt": 0.00015, "completion": 0.0006});
+AppMetrics
+| where TimeGenerated > ago(7d) and Name == 'sh.llm.tokens'
+| extend kind = tostring(Properties.kind), agent = tostring(Properties.agent)
+| summarize tokens = sum(Sum) by agent, kind, day = bin(TimeGenerated, 1d)
+| extend est_cost_usd = tokens / 1000.0 * todouble(price_per_1k[kind])
+| summarize tokens = sum(tokens), est_cost_usd = round(sum(est_cost_usd), 4) by agent, day

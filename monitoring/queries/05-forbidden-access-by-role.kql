@@ -1,0 +1,6 @@
+// 5. Forbidden access attempts by role (reference query 7.10-5). Dashboard 6.
+AppTraces
+| where TimeGenerated > ago(24h)
+| where tostring(Properties.event) == 'access.denied' or Message has 'access.denied'
+| summarize attempts = count() by role = tostring(Properties.user_role), reason = tostring(Properties.reason), AppRoleName
+| order by attempts desc

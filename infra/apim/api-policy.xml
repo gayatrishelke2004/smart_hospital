@@ -1,0 +1,35 @@
+<!-- Applied to every API except identity. Mirrors gateway/app/main.py for local development. -->
+<policies>
+  <inbound>
+    <base />
+    <!-- correlation id: keep the caller's or create one -->
+    <set-header name="x-correlation-id" exists-action="skip">
+      <value>@("c-" + Guid.NewGuid().ToString("N").Substring(0, 12))</value>
+    </set-header>
+    <!-- JWT issued by the identity service (HS256, short lifetime). Stretch: Entra ID with openid-config -->
+    <validate-jwt header-name="Authorization" failed-validation-httpcode="401" failed-validation-error-message="AUTH_INVALID" require-expiration-time="true" require-signed-tokens="true">
+      <issuer-signing-keys>
+        <key>{{jwt-signing-key}}</key>
+      </issuer-signing-keys>
+      <audiences><audience>smarthospital-api</audience></audiences>
+      <issuers><issuer>smarthospital-identity</issuer></issuers>
+    </validate-jwt>
+    <!-- rate limit per token subject -->
+    <rate-limit-by-key calls="120" renewal-period="60" counter-key="@(context.Request.Headers.GetValueOrDefault("Authorization","anon").AsJwt()?.Subject ?? context.Request.IpAddress)" />
+    <!-- request size limit (256 KB) -->
+    <choose>
+      <when condition="@(context.Request.Headers.GetValueOrDefault("Content-Length","0") != "" &amp;&amp; long.Parse(context.Request.Headers.GetValueOrDefault("Content-Length","0")) > 262144)">
+        <return-response><set-status code="413" reason="Request too large" /></return-response>
+      </when>
+    </choose>
+  </inbound>
+  <backend><forward-request timeout="30" /></backend>
+  <outbound>
+    <base />
+    <set-header name="x-correlation-id" exists-action="override">
+      <value>@(context.Request.Headers.GetValueOrDefault("x-correlation-id",""))</value>
+    </set-header>
+    <set-header name="x-powered-by" exists-action="delete" />
+  </outbound>
+  <on-error><base /></on-error>
+</policies>

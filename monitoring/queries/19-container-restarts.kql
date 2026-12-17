@@ -1,0 +1,5 @@
+// 19. Container restarts and image pull errors per app (team query). Dashboard 1; instability alert.
+ContainerAppSystemLogs_CL
+| where TimeGenerated > ago(24h)
+| where Reason_s in ('BackOff', 'ContainerTerminated', 'ImagePullBackOff', 'ErrImagePull') or Log_s has 'restart'
+| summarize events = count() by ContainerAppName_s, Reason_s, bin(TimeGenerated, 15m)

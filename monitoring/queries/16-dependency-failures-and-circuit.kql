@@ -1,0 +1,6 @@
+// 16. Outbound dependency failures and circuit-breaker events (team query). Dashboard 2.
+AppDependencies
+| where TimeGenerated > ago(6h) and Success == false
+| summarize failures = count() by AppRoleName, Target, ResultCode, bin(TimeGenerated, 15m)
+| union (AppTraces | where TimeGenerated > ago(6h) and tostring(Properties.event) startswith 'circuit.'
+         | summarize failures = count() by AppRoleName, Target = tostring(Properties.dependency), ResultCode = tostring(Properties.event), bin(TimeGenerated, 15m))

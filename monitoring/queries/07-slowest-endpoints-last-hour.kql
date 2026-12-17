@@ -1,0 +1,6 @@
+// 7. Slowest endpoints in the last hour (team query). Dashboard 2.
+AppRequests
+| where TimeGenerated > ago(1h)
+| summarize p50 = percentile(DurationMs, 50), p95 = percentile(DurationMs, 95), p99 = percentile(DurationMs, 99), calls = count(), errors = countif(Success == false) by AppRoleName, Name
+| where calls > 5
+| top 10 by p95 desc

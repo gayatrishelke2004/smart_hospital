@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shcommon"
+version = "1.0.0"
+description = "Smart Hospital shared library: config, logging, telemetry, auth, errors, outbox, events, resilience"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.29",
+  "pydantic>=2.6",
+  "pydantic-settings>=2.2",
+  "sqlalchemy>=2.0",
+  "pyjwt>=2.8",
+  "httpx>=0.27",
+  "opentelemetry-api>=1.24",
+  "opentelemetry-sdk>=1.24",
+]
+
+[project.optional-dependencies]
+azure = [
+  "azure-monitor-opentelemetry>=1.6",
+  "azure-servicebus>=7.12",
+  "azure-identity>=1.16",
+  "azure-storage-blob>=12.19",
+]
+postgres = ["psycopg[binary]>=3.1"]
+redis = ["redis>=5.0"]
+otlp = [
+  "opentelemetry-exporter-otlp>=1.24",
+  "opentelemetry-instrumentation-fastapi",
+  "opentelemetry-instrumentation-httpx",
+  "opentelemetry-instrumentation-sqlalchemy",
+]
+all = ["shcommon[azure,postgres,redis,otlp]"]
+
+[tool.setuptools.packages.find]
+include = ["shcommon*"]

@@ -1,0 +1,6 @@
+// 20. Clinical operations: bookings by channel, no-shows, OPD wait by department (team query). Dashboard 3.
+AppMetrics
+| where TimeGenerated > ago(24h) and Name in ('sh.appointments.booked', 'sh.appointments.noshow', 'sh.opd.wait_ms')
+| extend department = tostring(Properties.department), channel = tostring(Properties.channel)
+| summarize total = sum(Sum), n = sum(ItemCount) by Name, department, channel
+| extend value = iff(Name == 'sh.opd.wait_ms', total / n / 60000.0, total)   // wait in minutes; counts otherwise
