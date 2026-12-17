@@ -14,7 +14,7 @@ param searchEndpoint string
 param storageAccount string
 param logAnalyticsWorkspaceId string
 param apimOutboundIps array = []   // e.g. ['20.1.2.3/32']; empty = allow all (lab only)
-param chatDeployment string = 'gpt-4o-mini'
+param chatDeployment string = 'gpt-4.1-mini'
 param embedDeployment string = 'text-embedding-3-small'
 
 var services = [

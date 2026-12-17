@@ -16,8 +16,8 @@ param suffix string = uniqueString(resourceGroup().id)
 param pgAdminPassword string
 param pgAdminUser string = 'pgadmin'
 param openAiLocation string = location
-param chatModel string = 'gpt-4o-mini'
-param chatModelVersion string = '2024-07-18'
+param chatModel string = 'gpt-4.1-mini'
+param chatModelVersion string = '2025-04-14'
 param embedModel string = 'text-embedding-3-small'
 param embedModelVersion string = '1'
 param apimPublisherEmail string = 'platform@citycare.example'

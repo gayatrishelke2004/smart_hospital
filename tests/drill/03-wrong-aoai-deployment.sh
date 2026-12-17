@@ -6,6 +6,6 @@ set -euo pipefail; source "$(dirname "$0")/common.sh"
 case "${1:-inject}" in
   inject)  az containerapp update -g "$RG" -n agent-concierge --set-env-vars CHAT_DEPLOYMENT=does-not-exist -o none
            note "drill3 inject: CHAT_DEPLOYMENT=does-not-exist on agent-concierge; send chats and watch SH 5" ;;
-  recover) az containerapp update -g "$RG" -n agent-concierge --set-env-vars CHAT_DEPLOYMENT="${CHAT_DEPLOYMENT:-gpt-4o-mini}" -o none
+  recover) az containerapp update -g "$RG" -n agent-concierge --set-env-vars CHAT_DEPLOYMENT="${CHAT_DEPLOYMENT:-gpt-4.1-mini}" -o none
            note "drill3 recover: new revision with correct deployment" ;;
 esac

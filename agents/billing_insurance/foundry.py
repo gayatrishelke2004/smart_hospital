@@ -41,7 +41,7 @@ def deploy() -> str:
     project = _client()
     mcp = McpTool(server_label="billing", server_url=os.environ["MCP_BILLING_PUBLIC_URL"],
                   allowed_tools=["get_invoice", "get_charges", "precheck_claim"])
-    agent = project.agents.create_agent(model=os.environ.get("CHAT_DEPLOYMENT", "gpt-4o-mini"), name="citycare-billing-insurance",
+    agent = project.agents.create_agent(model=os.environ.get("CHAT_DEPLOYMENT", "gpt-4.1-mini"), name="citycare-billing-insurance",
                                         instructions=INSTRUCTIONS, tools=mcp.definitions)
     print(agent.id)
     return agent.id

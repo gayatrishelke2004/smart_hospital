@@ -5,12 +5,12 @@ set -euo pipefail
 source "$(dirname "$0")/config.sh"
 
 echo "==> 1/7 resource group $RG ($LOC)"
-az group create -n "$RG" -l "$LOC" -o none
+az group show -n "$RG" -o none 2>/dev/null || az group create -n "$RG" -l "$LOC" -o none
 
 echo "==> 2/7 foundation (Bicep)"
 PG_PASSWORD="$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-24)Aa1!"
 az deployment group create -g "$RG" -n foundation -f "$ROOT/infra/bicep/main.bicep" \
-  -p prefix="$PREFIX" pgAdminPassword="$PG_PASSWORD" -o none
+  -p prefix="$PREFIX" openAiLocation="${AOAI_LOC:-eastus2}" pgAdminPassword="$PG_PASSWORD" -o none
 
 KV=$(out keyVaultName); PGHOST=$(out postgresHost); ACR=$(out acrName)
 ME=$(az ad signed-in-user show --query id -o tsv)

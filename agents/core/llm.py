@@ -49,7 +49,7 @@ BUDGET = TokenBudget(int(os.environ.get("DAILY_TOKEN_BUDGET", "200000")))
 class LLM:
     def __init__(self, agent: str):
         self.agent = agent
-        self.deployment = os.environ.get("CHAT_DEPLOYMENT", "gpt-4o-mini")
+        self.deployment = os.environ.get("CHAT_DEPLOYMENT", "gpt-4.1-mini")
         self.max_tokens = int(os.environ.get("MAX_TOKENS_PER_REQUEST", "800"))
         self.available = bool(os.environ.get("AOAI_ENDPOINT")) and os.environ.get("AGENTS_OFFLINE") != "1"
         self._model = None
